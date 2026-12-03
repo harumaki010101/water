@@ -1,0 +1,10 @@
+{
+  "name": "PC View",
+  "short_name": "PCView",
+  "icons": [],
+  "serviceworker": {
+    "src": "/pay/sw.js",
+    "scope": "/pay/",
+    "use_cache": false
+  }
+}
