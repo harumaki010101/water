@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PC View Launcher</title>
-  <link rel="payment-method-manifest" href="/pay/main.json">
   <style>
     body {
       font-family: 'Segoe UI', sans-serif;
@@ -24,92 +23,50 @@
       width: 90%;
       max-width: 500px;
     }
-    h2 {
-      margin-top: 0;
-      font-size: 20px;
-      text-align: center;
-      color: #4da6ff;
-    }
-    .input-group {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
+    h2 { margin-top: 0; font-size: 20px; text-align: center; color: #4da6ff; }
+    .input-group { display: flex; gap: 8px; margin-bottom: 16px; }
     input[type="text"] {
-      flex: 1;
-      padding: 12px;
-      border-radius: 6px;
-      border: 1px solid #333;
-      background-color: #2c2c2c;
-      color: #fff;
-      font-size: 15px;
+      flex: 1; padding: 12px; border-radius: 6px; border: 1px solid #333;
+      background-color: #2c2c2c; color: #fff; font-size: 15px;
     }
     button {
-      padding: 12px 20px;
-      border-radius: 6px;
-      border: none;
-      background-color: #0066cc;
-      color: #fff;
-      font-size: 15px;
-      font-weight: bold;
-      cursor: pointer;
+      padding: 12px 20px; border-radius: 6px; border: none;
+      background-color: #0066cc; color: #fff; font-size: 15px; font-weight: bold; cursor: pointer;
     }
-    button:hover {
-      background-color: #0052a3;
-    }
-    .settings {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 14px;
-      color: #bbb;
-    }
+    button:hover { background-color: #0052a3; }
+    .settings { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: #bbb; }
     input[type="number"] {
-      width: 75px;
-      padding: 6px;
-      border-radius: 4px;
-      border: 1px solid #333;
-      background-color: #2c2c2c;
-      color: #fff;
+      width: 75px; padding: 6px; border-radius: 4px; border: 1px solid #333;
+      background-color: #2c2c2c; color: #fff;
     }
-    #status {
-      margin-top: 14px;
-      font-size: 12px;
-      color: #888;
-      text-align: center;
-    }
+    #status { margin-top: 14px; font-size: 13px; color: #4da6ff; text-align: center; }
   </style>
 </head>
 <body>
   <div class="container">
     <h2>PCレイアウト ビューアー</h2>
     <div class="input-group">
-      <input type="text" id="urlInput" value="https://example.com" placeholder="URLを入力 (例: https://example.com)">
+      <input type="text" id="urlInput" value="https://example.com" placeholder="URLを入力">
       <button id="openBtn">開く</button>
     </div>
     <div class="settings">
       <label>倍率 (0 = PC画面幅に自動フィット):</label>
       <input type="number" id="scaleInput" value="0" step="0.05" min="0" max="1.0">
     </div>
-    <div id="status">システム準備中...</div>
+    <div id="status">準備完了</div>
   </div>
 
   <script>
     const statusEl = document.getElementById('status');
 
-    window.addEventListener('load', async () => {
-      if ('serviceWorker' in navigator) {
-        try {
-          await navigator.serviceWorker.register('/pay/sw.js', { scope: '/pay/' });
-          await navigator.serviceWorker.ready;
-          statusEl.textContent = '準備完了：URLを入力して「開く」を押してください';
-        } catch (err) {
-          statusEl.textContent = '登録エラー: ' + err.message;
-        }
-      }
-    });
+    // バックグラウンドでService Workerを登録（画面を止めない）
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/pay/sw.js', { scope: '/pay/' })
+        .then(() => { statusEl.textContent = '準備完了（開くボタンを押してください）'; })
+        .catch(err => { statusEl.textContent = 'SW警告: ' + err.message; });
+    }
 
-    document.getElementById('openBtn').addEventListener('click', async () => {
+    document.getElementById('openBtn').addEventListener('click', () => {
       let targetUrl = document.getElementById('urlInput').value.trim();
       if (!targetUrl) return;
       if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
@@ -117,25 +74,27 @@
       }
 
       const scale = document.getElementById('scaleInput').value || '0';
-      const viewerUrl = `${location.origin}/viewer.html?url=${encodeURIComponent(targetUrl)}&scale=${encodeURIComponent(scale)}`;
+      const viewerUrl = `https://pages.dev{encodeURIComponent(targetUrl)}&scale=${encodeURIComponent(scale)}`;
 
       try {
         const request = new PaymentRequest(
           [
             {
-              supportedMethods: `${location.origin}/pay/main.json`,
+              supportedMethods: 'https://pages.dev',
               data: { url: viewerUrl }
             }
           ],
           {
-            total: { label: 'PC View', amount: { currency: 'USD', value: '0.00' } }
+            total: { label: '_', amount: { currency: 'USD', value: '1' } }
           }
         );
-        await request.show();
+        request.show().catch(err => {
+          if (err.name !== 'AbortError') {
+            alert('エラー: ' + err.message);
+          }
+        });
       } catch (err) {
-        if (err.name !== 'AbortError') {
-          alert('エラー: ' + err.message);
-        }
+        alert('起動エラー: ' + err.message);
       }
     });
   </script>
