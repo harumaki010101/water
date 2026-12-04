@@ -1,8 +1,8 @@
 {
   "default_applications": [
-    "/pay/manifest.json"
+    "https://pages.dev"
   ],
   "supported_origins": [
-    "*"
+    "https://pages.dev"
   ]
 }
